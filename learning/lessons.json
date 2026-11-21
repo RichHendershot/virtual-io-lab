@@ -1,0 +1,150 @@
+[
+  {
+    "number": 1,
+    "title": "Put a bench on the page",
+    "goal": "Create a real HTML page before adding any CSS.",
+    "check": "Save index.html, open it in your browser, and confirm that the heading and two paragraphs appear. Change the heading and save: refresh to see the difference.",
+    "notes": [
+      "Create a NEW folder named my-io-bench. Inside it, create index.html. Do not edit the finished simulator files.",
+      "<!doctype html> selects HTML standards mode. The html element wraps the document; lang describes the language.",
+      "The head contains metadata. charset supports normal punctuation; viewport makes the page use the device width.",
+      "The body contains visible content. main identifies its primary area. h1 is the page heading; p is a paragraph.",
+      "The NEXT CONTROL comment marks where the next lesson inserts controls. It is not displayed."
+    ],
+    "changes": [
+      {
+        "file": "index.html",
+        "old": null,
+        "code": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>My first I/O bench</title>\n</head>\n<body>\n  <main>\n    <p>VIRTUAL TRAINING BENCH</p>\n    <h1>A command is not a confirmation.</h1>\n    <p>Start with something visible. Add one behavior at a time.</p>\n    <!-- NEXT CONTROL -->\n  </main>\n</body>\n</html>\n"
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "title": "Style what is already visible",
+    "goal": "Add a dark surface and orange accent to the heading page.",
+    "check": "Add the stylesheet link and save. Create styles.css, then type ONE rule and save/refresh before typing the next. Watch the existing page change after every rule.",
+    "notes": [
+      "The link tells the browser to read styles.css from the same folder. Saving a linked stylesheet alone is not guaranteed to reload every IDE preview: refresh the browser if needed.",
+      ":root color-scheme tells native controls to use a dark appearance. It does not supply your background colors; the body rule does that.",
+      "body margin removes the browser edge space. background and color set page and text colors. font-family picks a readable system font.",
+      "main max-width limits line length; margin centers the panel; padding creates internal space; border-left creates the orange stripe; border-radius rounds it.",
+      "The h1 line-height controls spacing between wrapped heading lines. Resize the window to see it."
+    ],
+    "changes": [
+      {
+        "file": "index.html",
+        "old": "  <title>My first I/O bench</title>\n",
+        "code": "  <title>My first I/O bench</title>\n  <link rel=\"stylesheet\" href=\"styles.css\">\n"
+      },
+      {
+        "file": "styles.css",
+        "old": null,
+        "code": "/* These elements already exist in your page. */\n:root {\n  color-scheme: dark;\n}\n\nbody {\n  margin: 0;\n  background: #161a1e;\n  color: #f2f5f7;\n  font-family: system-ui, sans-serif;\n  line-height: 1.6;\n}\n\nmain {\n  max-width: 700px;\n  margin: 40px auto;\n  padding: 28px;\n  border-left: 5px solid #ff5800;\n  border-radius: 14px;\n  background: #282f36;\n}\n\nh1 {\n  line-height: 1.2;\n}\n"
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "title": "Make an output switch work",
+    "goal": "Add a real button and wire it to an independent command state.",
+    "check": "Save the HTML first and inspect the new button. Then save app.js and click the button twice. Its text changes ON/OFF; the feedback remains OFF. Finally append the button CSS and inspect the same working control.",
+    "notes": [
+      "id is a unique address in the HTML. document.getElementById returns that element. const keeps the element reference; let outputOn holds changeable state.",
+      "addEventListener registers a function to run for each click. ! reverses the boolean. The ternary expression chooses an ON or OFF string.",
+      "aria-pressed exposes the toggle state to assistive technology. textContent writes plain text rather than interpreting HTML.",
+      "Notice that this code never changes feedback. That separation is the lesson: commanding an output does not prove actuator movement.",
+      "The script uses defer so the HTML exists before the code reads the button. The CSS targets a button already visible and functioning."
+    ],
+    "changes": [
+      {
+        "file": "index.html",
+        "old": "    <!-- NEXT CONTROL -->",
+        "code": "    <button id=\"command\" type=\"button\" aria-pressed=\"false\">DO 01: OFF</button>\n    <p id=\"feedback\">DI 03 closed feedback: OFF</p>\n    <p id=\"explanation\">No clamp command has been sent.</p>\n    <!-- NEXT CONTROL -->"
+      },
+      {
+        "file": "index.html",
+        "old": "  <link rel=\"stylesheet\" href=\"styles.css\">\n",
+        "code": "  <link rel=\"stylesheet\" href=\"styles.css\">\n  <script src=\"app.js\" defer></script>\n"
+      },
+      {
+        "file": "app.js",
+        "old": null,
+        "code": "const command = document.getElementById(\"command\");\nconst explanation = document.getElementById(\"explanation\");\nlet outputOn = false;\n\ncommand.addEventListener(\"click\", () => {\n  outputOn = !outputOn;\n  command.textContent = outputOn ? \"DO 01: ON\" : \"DO 01: OFF\";\n  command.setAttribute(\"aria-pressed\", String(outputOn));\n  explanation.textContent = outputOn\n    ? \"Command ON. The feedback is still OFF: a request is not confirmation.\"\n    : \"Command OFF. No closure is requested.\";\n});\n"
+      },
+      {
+        "file": "styles.css",
+        "old": "",
+        "code": "button {\n  padding: 12px 18px;\n  border: 0;\n  border-radius: 8px;\n  background: #ff5800;\n  color: #171b20;\n  font: inherit;\n  font-weight: 700;\n  cursor: pointer;\n}\n"
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "title": "Operate the sensor separately",
+    "goal": "Supply feedback with a checkbox and explain each combination.",
+    "check": "Save the HTML and see the checkbox. Save JavaScript. Try all four output/sensor combinations. Every combination should produce a different explanation.",
+    "notes": [
+      "input type=\"checkbox\" supplies a boolean through checked. The label makes its visible name clickable.",
+      "render reads both values and updates the display. It is a function so both the button and the checkbox can reuse the same rendering logic.",
+      "&& means AND. Both values must be true for the first explanation. The nested choices cover the remaining combinations.",
+      "We replace the earlier listener instead of adding a second one. Two listeners that each invert outputOn would cancel each other and make the button look broken."
+    ],
+    "changes": [
+      {
+        "file": "index.html",
+        "old": "    <!-- NEXT CONTROL -->",
+        "code": "    <label><input id=\"closed-sensor\" type=\"checkbox\"> Simulate closed sensor</label>\n    <!-- NEXT CONTROL -->"
+      },
+      {
+        "file": "app.js",
+        "old": "command.addEventListener(\"click\", () => {\n  outputOn = !outputOn;\n  command.textContent = outputOn ? \"DO 01: ON\" : \"DO 01: OFF\";\n  command.setAttribute(\"aria-pressed\", String(outputOn));\n  explanation.textContent = outputOn\n    ? \"Command ON. The feedback is still OFF: a request is not confirmation.\"\n    : \"Command OFF. No closure is requested.\";\n});\n",
+        "code": "const closedSensor = document.getElementById(\"closed-sensor\");\nconst feedback = document.getElementById(\"feedback\");\n\nfunction render() {\n  const confirmed = closedSensor.checked;\n  command.textContent = outputOn ? \"DO 01: ON\" : \"DO 01: OFF\";\n  command.setAttribute(\"aria-pressed\", String(outputOn));\n  feedback.textContent = confirmed ? \"DI 03 closed feedback: ON\" : \"DI 03 closed feedback: OFF\";\n  explanation.textContent = outputOn && confirmed\n    ? \"Command and closed feedback are both ON.\"\n    : outputOn\n      ? \"Command ON, feedback OFF. Waiting for confirmation.\"\n      : confirmed\n        ? \"Command OFF, but closed feedback is ON. Investigate the mismatch.\"\n        : \"Command and feedback are both OFF.\";\n}\n\ncommand.addEventListener(\"click\", () => {\n  outputOn = !outputOn;\n  render();\n});\n\nclosedSensor.addEventListener(\"change\", render);\nrender();\n"
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "title": "Add one-step waiting logic",
+    "goal": "Introduce an explicit scan step so input changes and logic evaluation are distinguishable.",
+    "check": "Save the new HTML buttons first. Add the JavaScript, then send a cycle request with the sensor OFF. Step once: it waits. Turn the sensor ON and Step again: it completes.",
+    "notes": [
+      "This small bench evaluates cycle completion only when Step logic is clicked. Merely changing the sensor does not complete the cycle.",
+      "cycleActive is a latched request. The Start button sets it true; a successful step sets it false.",
+      "The output is requested when starting, but completion depends on the separate sensor. render keeps the original command/feedback explanation synchronized.",
+      "This is a conceptual model, not a real PLC scan. The full simulator uses a deterministic 100 ms step and additional sequence states."
+    ],
+    "changes": [
+      {
+        "file": "index.html",
+        "old": "    <!-- NEXT CONTROL -->",
+        "code": "    <p>\n      <button id=\"start\" type=\"button\">Request cycle</button>\n      <button id=\"step\" type=\"button\">Step logic</button>\n    </p>\n    <p id=\"cycle-status\" role=\"status\">Cycle: Idle</p>\n    <!-- NEXT CONTROL -->"
+      },
+      {
+        "file": "app.js",
+        "old": "",
+        "code": "let cycleActive = false;\nconst cycleStatus = document.getElementById(\"cycle-status\");\n\ndocument.getElementById(\"start\").addEventListener(\"click\", () => {\n  cycleActive = true;\n  outputOn = true;\n  cycleStatus.textContent = \"Cycle: Requested. Click Step logic.\";\n  render();\n});\n\ndocument.getElementById(\"step\").addEventListener(\"click\", () => {\n  if (!cycleActive) {\n    cycleStatus.textContent = \"Cycle: Idle. Request a cycle first.\";\n    return;\n  }\n  if (closedSensor.checked) {\n    cycleActive = false;\n    outputOn = false;\n    cycleStatus.textContent = \"Cycle: Complete. Closed feedback was confirmed.\";\n  } else {\n    cycleStatus.textContent = \"Cycle: Waiting for DI 03 closed feedback.\";\n  }\n  render();\n});\n"
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "title": "Make a missing signal explain itself",
+    "goal": "Replace endless waiting with a visible watchdog fault.",
+    "check": "Leave the sensor OFF, request a cycle, then click Step logic three times. The third step must show FAULT and turn DO 01 OFF. Request another cycle, set the sensor ON and Step: it completes instead.",
+    "notes": [
+      "waitSteps counts evaluated waiting steps, not seconds. Do not confuse a count of button clicks with a real timer.",
+      "Only the existing step listener is replaced. The second Start listener resets a different variable; it does not invert outputOn.",
+      "Feedback is checked first. The watchdog counts only a step without feedback. On timeout, we clear both the active request and the command.",
+      "Look at the full simulator next: engine.js models timeouts using elapsed simulated milliseconds, records a fault code, requires acknowledgment and keeps the failed state for diagnosis.",
+      "You now have a working miniature bench built from visible changes. The full app adds clock playback, more sensors, an SVG scene, trace export, fault scenarios and exercise checks."
+    ],
+    "changes": [
+      {
+        "file": "app.js",
+        "old": "document.getElementById(\"step\").addEventListener(\"click\", () => {\n  if (!cycleActive) {\n    cycleStatus.textContent = \"Cycle: Idle. Request a cycle first.\";\n    return;\n  }\n  if (closedSensor.checked) {\n    cycleActive = false;\n    outputOn = false;\n    cycleStatus.textContent = \"Cycle: Complete. Closed feedback was confirmed.\";\n  } else {\n    cycleStatus.textContent = \"Cycle: Waiting for DI 03 closed feedback.\";\n  }\n  render();\n});",
+        "code": "let waitSteps = 0;\n\n// Reset the watchdog when the existing Start button is used.\ndocument.getElementById(\"start\").addEventListener(\"click\", () => {\n  waitSteps = 0;\n});\n\ndocument.getElementById(\"step\").addEventListener(\"click\", () => {\n  if (!cycleActive) {\n    cycleStatus.textContent = \"Cycle: Idle. Request a cycle first.\";\n    return;\n  }\n  if (closedSensor.checked) {\n    cycleActive = false;\n    outputOn = false;\n    cycleStatus.textContent = \"Cycle: Complete. Closed feedback was confirmed.\";\n  } else {\n    waitSteps += 1;\n    cycleStatus.textContent = `Cycle: Waiting for feedback (${waitSteps}/3 steps).`;\n    if (waitSteps >= 3) {\n      cycleActive = false;\n      outputOn = false;\n      cycleStatus.textContent = \"Cycle: FAULT. No confirmation after 3 steps. Command cleared.\";\n    }\n  }\n  render();\n});"
+      }
+    ]
+  }
+]

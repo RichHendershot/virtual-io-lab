@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="An offline virtual I/O training cell. Explore inputs, outputs, sequences, sensor feedback and fault diagnosis.">
+    <meta name="theme-color" content="#181c20">
+    <title>
+      Virtual I/O Lab · Robotics training workspace
+    </title>
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="stylesheet" href="styles.css">
+    <script src="engine.js" defer>
+
+    </script>
+    <script src="app.js" defer>
+
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="Virtual I/O Lab home">
+        <span class="brand-icon" aria-hidden="true">
+          I/O
+        </span>
+        <span>
+          Virtual I/O
+          <b>
+            Lab
+          </b>
+          <small>
+            YOUR ROBOTICS TRAINING WORKSPACE
+          </small>
+        </span>
+      </a>
+      <div class="header-tools">
+        <span class="local-label">
+          Virtual cell · no hardware connection
+        </span>
+        <button id="theme" class="icon-button" type="button" aria-label="Switch to light theme">
+          ☀
+        </button>
+        <button id="help" type="button">
+          Quick start
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">
+            SIGNALS IN. UNDERSTANDING OUT.
+          </p>
+          <h1>
+            Make the connection.
+          </h1>
+          <p>
+            A hands-on lab for robot I/O, sequence logic and troubleshooting.
+          </p>
+        </div>
+        <a class="guide-link" href="learning/index.html">
+          Explore the code guide
+          <span aria-hidden="true">
+            ↗
+          </span>
+        </a>
+      </section>
+      <nav class="tabs" aria-label="Workspace">
+        <button id="tab-cell" type="button" class="selected" aria-current="page">
+          Cell simulator
+        </button>
+        <button id="tab-learn" type="button">
+          Guided exercises
+          <span id="lab-count" class="count">
+            0/5
+          </span>
+        </button>
+        <button id="tab-map" type="button">
+          Signal reference
+        </button>
+      </nav>
+      <div id="cell-view">
+        <section class="control-bar" aria-label="Simulation controls">
+          <div class="transport">
+            <button id="run" class="primary" type="button">
+              ▶ Run simulation
+            </button>
+            <button id="step" type="button" title="Advance the model by 100 simulated milliseconds">
+              Step +100 ms
+            </button>
+            <button id="reset" class="quiet" type="button">
+              Reset cell
+            </button>
+          </div>
+          <div class="clock">
+            <span>
+              SIMULATED TIME
+            </span>
+            <strong id="clock">
+              00:00.0
+            </strong>
+            <label class="sr-only" for="speed">
+              Simulation speed
+            </label>
+            <select id="speed">
+              <option value="0.5">
+                0.5× speed
+              </option>
+              <option value="1" selected>
+                1× speed
+              </option>
+              <option value="2">
+                2× speed
+              </option>
+            </select>
+          </div>
+        </section>
+        <div class="lab-layout">
+          <div class="main-column">
+            <section class="panel cell-panel" aria-labelledby="cell-heading">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">
+                    VIRTUAL WORKCELL / 01
+                  </p>
+                  <h2 id="cell-heading">
+                    Pick. Transfer. Confirm.
+                  </h2>
+                </div>
+                <span id="state-badge" class="state-badge">
+                  IDLE
+                </span>
+              </div>
+              <div class="scene-wrap">
+                <svg id="scene" viewBox="0 0 760 330" role="img" aria-label="Virtual pick-and-place cell with a clamp, robot and conveyor">
+                  <defs>
+                    <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+                      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="currentColor" stroke-width="0.5"/>
+                    </pattern>
+                    <linearGradient id="arm-paint" x1="0" x2="1" y1="0" y2="1">
+                      <stop stop-color="#ff853e"/>
+                      <stop offset="1" stop-color="#ff5800"/>
+                    </lineargradient>
+                  </defs>
+                  <rect width="760" height="330" fill="url(#grid)" class="scene-grid"/>
+                  <ellipse cx="378" cy="264" rx="285" ry="25" class="floor-shadow"/>
+                  <path d="M45 270H715" class="scene-line"/>
+                  <g id="nest">
+                    <rect x="95" y="210" width="125" height="54" rx="7" class="machine-body"/>
+                    <path d="M115 263v13m85-13v13" class="machine-line"/>
+                    <path d="M105 212v-37h20m85 37v-37h-20" class="clamp-jaw" id="clamp-jaws"/>
+                    <rect id="nest-part" x="142" y="179" width="33" height="26" rx="5" class="part"/>
+                    <circle id="nest-sensor" cx="207" cy="235" r="5" class="sensor-dot"/>
+                    <text x="96" y="306" class="scene-label">
+                      01 / CLAMP NEST
+                    </text>
+                  </g>
+                  <g id="robot">
+                    <rect x="305" y="244" width="100" height="22" rx="6" class="robot-base"/>
+                    <path d="M334 244v-51h41v51" class="arm-segment"/>
+                    <g id="robot-arm">
+                      <path d="M354 200L301 120L401 74L448 114" class="arm-shadow"/>
+                      <path d="M354 200L301 120L401 74L448 114" class="arm-stroke"/>
+                      <circle cx="354" cy="200" r="18" class="joint"/>
+                      <circle cx="301" cy="120" r="17" class="joint"/>
+                      <circle cx="401" cy="74" r="14" class="joint"/>
+                      <path d="M440 112l-8 29m23-25 8 22m-31 3 10 7m21-10-9 12" class="gripper"/>
+                      <rect id="held-part" x="438" y="143" width="24" height="20" rx="4" class="part"/>
+                    </g>
+                    <text x="300" y="306" class="scene-label">
+                      02 / ROBOT R01
+                    </text>
+                  </g>
+                  <g id="belt">
+                    <rect x="507" y="201" width="203" height="49" rx="20" class="machine-body"/>
+                    <path d="M524 251v25m169-25v25" class="machine-line"/>
+                    <g class="rollers">
+                      <circle cx="533" cy="225" r="12"/>
+                      <circle cx="573" cy="225" r="12"/>
+                      <circle cx="613" cy="225" r="12"/>
+                      <circle cx="653" cy="225" r="12"/>
+                      <circle cx="689" cy="225" r="12"/>
+                    </g>
+                    <path id="belt-motion" d="M528 205h164"/>
+                    <rect id="belt-part" x="533" y="176" width="30" height="25" rx="5" class="part"/>
+                    <path d="M700 198v-23h-10" class="scene-line"/>
+                    <circle id="exit-sensor" cx="700" cy="173" r="6" class="sensor-dot"/>
+                    <text x="512" y="306" class="scene-label">
+                      03 / EXIT CONVEYOR
+                    </text>
+                  </g>
+                  <g class="scene-key">
+                    <circle cx="34" cy="28" r="4"/>
+                    <text x="46" y="32">
+                      VIRTUAL CELL · LOGIC MODEL
+                    </text>
+                  </g>
+                </svg>
+                <div class="scene-footer">
+                  <span id="scene-caption">
+                    Ready when you are. Send a cycle start to begin.
+                  </span>
+                  <span>
+                    <b id="cycles">
+                      0
+                    </b>
+                    cycles completed
+                  </span>
+                </div>
+              </div>
+              <ul id="command-monitor" class="command-monitor" aria-label="Live output commands"></ul>
+            <div class="cell-actions">
+                <button id="start-cycle" class="primary" type="button">
+                  Pulse cycle start
+                </button>
+                <button id="load-part" type="button">
+                  Load a new part
+                </button>
+                <button id="ack" type="button" hidden>
+                  Acknowledge fault
+                </button>
+                <span id="run-label" class="subtle">
+                  Paused · signals can still be changed
+                </span>
+              </div>
+              <div id="fault-banner" class="fault-banner" role="status" hidden>
+              </div>
+            </section>
+            <section class="panel reasoning" aria-labelledby="reason-heading">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">
+                    THE LOGIC BEHIND THE LIGHTS
+                  </p>
+                  <h2 id="reason-heading">
+                    Why is the cell waiting?
+                  </h2>
+                </div>
+                <span id="step-time" class="mono">
+                  0 ms
+                </span>
+              </div>
+              <p id="reason">
+                Waiting for a new rising edge on Cycle start.
+              </p>
+              <div class="condition">
+                <span>
+                  EXPECTED CONDITION
+                </span>
+                <code id="condition">
+                  DI 01 must change from 0 to 1.
+                </code>
+              </div>
+              <div class="timer-track" aria-hidden="true">
+                <span id="timer-fill">
+                </span>
+              </div>
+              <ol id="sequence" class="sequence" aria-label="Sequence steps">
+              </ol>
+            </section>
+            <section class="panel event-panel" aria-labelledby="events-heading">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">
+                    FOLLOW THE SIGNAL
+                  </p>
+                  <h2 id="events-heading">
+                    Event trace
+                  </h2>
+                </div>
+                <div class="event-tools">
+                  <label class="sr-only" for="event-filter">
+                    Filter events
+                  </label>
+                  <select id="event-filter">
+                    <option value="">
+                      All events
+                    </option>
+                    <option>
+                      INPUT
+                    </option>
+                    <option>
+                      OUTPUT
+                    </option>
+                    <option>
+                      STEP
+                    </option>
+                    <option>
+                      FAULT
+                    </option>
+                  </select>
+                  <button id="export-events" type="button">
+                    Export CSV
+                  </button>
+                </div>
+              </div>
+              <div class="trace-head">
+                <span>
+                  TIME
+                </span>
+                <span>
+                  TYPE
+                </span>
+                <span>
+                  SIGNAL / EVENT
+                </span>
+              </div>
+              <div id="events" class="event-list" tabindex="0" aria-label="Recent simulation events">
+              </div>
+              <p class="panel-note">
+                Newest first · last 250 events · timestamps use simulated time
+              </p>
+            </section>
+          </div>
+          <aside class="signal-column">
+            <section class="panel settings" aria-labelledby="setup-heading">
+              <div class="panel-head">
+                <h2 id="setup-heading">
+                  Lab setup
+                </h2>
+                <span class="tiny-tag">
+                  LOCAL
+                </span>
+              </div>
+              <label for="mode">
+                Control mode
+              </label>
+              <select id="mode">
+                <option value="sequence">
+                  Automatic sequence
+                </option>
+                <option value="manual">
+                  Manual I/O bench
+                </option>
+              </select>
+              <label for="fault-profile">
+                Fault scenario
+              </label>
+              <select id="fault-profile">
+                <option value="none">
+                  Healthy cell
+                </option>
+                <option value="clamp">
+                  Clamp never closes
+                </option>
+                <option value="grip">
+                  Gripper never closes
+                </option>
+                <option value="downstream">
+                  Downstream not ready
+                </option>
+                <option value="exit">
+                  Exit sensor missing
+                </option>
+              </select>
+              <p id="profile-note" class="subtle">
+                All virtual actuators return feedback normally.
+              </p>
+              <label class="check-row">
+                <input id="auto-sensors" type="checkbox" checked>
+                <span>
+                  Automatic sensor feedback
+                  <small>
+                    Turn off to operate feedback inputs yourself.
+                  </small>
+                </span>
+              </label>
+              <p class="panel-note">
+                Changing mode or scenario resets the virtual cell. Manual outputs are available only on the I/O bench.
+              </p>
+            </section>
+            <section class="panel signal-bank" aria-labelledby="inputs-heading">
+              <div class="panel-head">
+                <h2 id="inputs-heading">
+                  Digital inputs
+                </h2>
+                <span class="bank-tag">
+                  FIELD → LOGIC
+                </span>
+              </div>
+              <p class="panel-note">
+                Click an input to change its state. Automatic feedback sensors are read-only until feedback is turned off.
+              </p>
+              <div id="inputs">
+              </div>
+            </section>
+            <section class="panel signal-bank" aria-labelledby="outputs-heading">
+              <div class="panel-head">
+                <h2 id="outputs-heading">
+                  Digital outputs
+                </h2>
+                <span class="bank-tag">
+                  LOGIC → FIELD
+                </span>
+              </div>
+              <p class="panel-note" id="output-note">
+                The sequence drives these commands. Compare each command with its separate feedback input.
+              </p>
+              <div id="outputs">
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+      <section id="learn-view" hidden>
+        <div class="learning-intro">
+          <p class="eyebrow">
+            LEARN BY CHANGING ONE THING
+          </p>
+          <h2>
+            Five small experiments. Real understanding.
+          </h2>
+          <p>
+            Each exercise sets up a virtual cell and checks what happened. Your completed exercises stay in this browser.
+          </p>
+        </div>
+        <div class="exercise-controls">
+        <button id="reset-exercises" type="button">Reset exercise marks</button>
+        <button id="undo-exercises" type="button" hidden>Undo marks reset</button>
+      </div>
+      <div id="exercises" class="exercise-grid">
+        </div>
+      </section>
+      <section id="map-view" hidden>
+        <div class="learning-intro">
+          <p class="eyebrow">
+            YOUR SIGNAL FIELD GUIDE
+          </p>
+          <h2>
+            A command is not a confirmation.
+          </h2>
+          <p>
+            These are fictional training addresses. Inputs report conditions; outputs request actions. No real controller mapping is implied.
+          </p>
+        </div>
+        <label class="reference-search" for="reference-search">
+          Find a signal
+          <input id="reference-search" type="search" placeholder="Try clamp, ready, DI 03…">
+        </label>
+        <div id="reference-table">
+        </div>
+        <section class="panel reference-principles">
+          <h2>
+            Keep these distinctions in mind
+          </h2>
+          <p>
+            <strong>
+              Command vs. feedback:
+            </strong>
+            DO 01 can be high while DI 03 stays low. A wiring, mechanical or sensor problem can separate the two.
+          </p>
+          <p>
+            <strong>
+              Edge vs. level:
+            </strong>
+            the start request needs a fresh 0 → 1 edge. A held-high signal does not start repeated cycles.
+          </p>
+          <p>
+            <strong>
+              Simulation vs. controller:
+            </strong>
+            this model advances in 100 ms steps with simplified motions and actuator delays. It does not emulate a PLC scan or KUKA runtime, and its permissives are not safety functions.
+          </p>
+        </section>
+      </section>
+    </main>
+    <footer>
+      <span>
+        VIRTUAL I/O LAB
+        <b>
+          /
+        </b>
+        Independent learning workspace
+      </span>
+      <span>
+        Orange #FF5800 · Gray #676C71 · Built to experiment
+      </span>
+    </footer>
+    <div id="toast" role="status" class="toast" hidden>
+    </div>
+    <dialog id="welcome" aria-labelledby="welcome-title">
+      <form method="dialog">
+        <p class="eyebrow">
+          WELCOME TO THE LAB
+        </p>
+        <h2 id="welcome-title">
+          See the signal.
+          <br>
+          Understand the sequence.
+        </h2>
+        <p>
+          Explore a virtual pick-and-place cell without connecting hardware.
+        </p>
+        <ol class="welcome-steps">
+          <li>
+            <b>
+              Run simulation
+            </b>
+            advances the virtual clock. Pause whenever you want.
+          </li>
+          <li>
+            <b>
+              Pulse cycle start
+            </b>
+            sends one request. Watch the command outputs and sensor feedback.
+          </li>
+          <li>
+            <b>
+              Try a fault scenario
+            </b>
+            to discover why the sequence stops. Read its condition and event trace.
+          </li>
+          <li>
+            <b>
+              Guided exercises
+            </b>
+            help you practice, with checks and explanations.
+          </li>
+        </ol>
+        <p class="subtle">
+          Works offline. Learning progress is stored in this browser when browser storage is available. Reset affects only the virtual cell.
+        </p>
+        <button class="primary" value="close">
+          Enter the lab
+        </button>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      Virtual I/O Lab · Code guide
+    </title>
+    <link rel="stylesheet" href="../styles.css">
+    <style>
+      .guide {
+        max-width:1000px
+      }
+      
+      .guide h1 {
+        margin-top:20px
+      }
+      
+      .guide h2 {
+        font-size:27px;
+        letter-spacing:-.6px
+      }
+      
+      .guide p,.guide li {
+        color:var(--muted)
+      }
+      
+      .guide li {
+        margin:12px 0
+      }
+      
+      .guide-section {
+        margin-top:36px;
+        padding-top:30px;
+        border-top:1px solid var(--line)
+      }
+      
+      pre {
+        padding:20px;
+        border-radius:10px;
+        background:var(--soft);
+        border:1px solid var(--line);
+        white-space:pre;
+        overflow:auto;
+        font:14px/1.7 var(--mono)
+      }
+      
+      .check {
+        padding:16px 20px;
+        border-left:4px solid var(--orange);
+        background:var(--raised);
+        border-radius:6px;
+        margin:24px 0
+      }
+      
+      .check p {
+        margin:8px 0 0
+      }
+      
+      .edit-card {
+        margin:24px 0
+      }
+      
+      .edit-card h3 {
+        font-family:var(--mono);
+        color:var(--orange)
+      }
+      
+      .guide-nav {
+        display:flex;
+        flex-wrap:wrap;
+        gap:12px;
+        padding:16px 0
+      }
+      
+      details summary {
+        cursor:pointer
+      }
+      
+      code {
+        font-family:var(--mono)
+      }
+      
+      .file-map {
+        display:grid;
+        grid-template-columns:150px 1fr;
+        gap:12px;
+        padding:20px;
+        background:var(--surface);
+        border:1px solid var(--line);
+        border-radius:10px
+      }
+      
+      .file-map dt {
+        font-family:var(--mono)
+      }
+      
+      .file-map dd {
+        margin:0;
+        color:var(--muted)
+      }
+      
+      @media(max-width:520px) {
+        .file-map {
+          grid-template-columns:1fr;
+          gap:6px
+        }
+      
+        .file-map dd {
+          margin-bottom:12px
+        }
+      
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../index.html">
+        <span class="brand-icon">
+          I/O
+        </span>
+        <span>
+          Virtual I/O
+          <b>
+            Lab
+          </b>
+          <small>
+            THE CODE
+            &amp;
+            THE CONCEPTS
+          </small>
+        </span>
+      </a>
+      <a href="../index.html">
+        Back to simulator
+      </a>
+    </header>
+    <main class="guide">
+      <p class="eyebrow">
+        LEARN ONE VISIBLE CHANGE AT A TIME
+      </p>
+      <h1>
+        Build your first I/O bench.
+      </h1>
+      <p>
+        This six-step mini type-along explains the core of the full simulator. Every step changes something you can immediately see or operate. It builds a small bench, not the entire full-featured app.
+      </p>
+      <p>
+        Create a separate folder named
+        <strong>
+          my-io-bench
+        </strong>
+        . Use the filenames shown. A slash describes a folder path; it is not part of a filename. Save and refresh your browser after each block. You can open these pages directly without a terminal.
+      </p>
+      <nav class="guide-nav" aria-label="Guide steps">
+        <a href="#step-1">
+          Step 1
+        </a>
+        <a href="#step-2">
+          Step 2
+        </a>
+        <a href="#step-3">
+          Step 3
+        </a>
+        <a href="#step-4">
+          Step 4
+        </a>
+        <a href="#step-5">
+          Step 5
+        </a>
+        <a href="#step-6">
+          Step 6
+        </a>
+      </nav>
+      <section class="guide-section">
+        <p class="eyebrow">
+          HOW THE FINISHED APP FITS TOGETHER
+        </p>
+        <h2>
+          Model first. Interface second.
+        </h2>
+        <dl class="file-map">
+          <dt>
+            index.html
+          </dt>
+          <dd>
+            Existing controls, page regions and the SVG scene. The deferred scripts run after the markup is available.
+          </dd>
+          <dt>
+            engine.js
+          </dt>
+          <dd>
+            Cell owns inputs, outputs, current sequence state, virtual time and the event trace. tick(100) advances the model once. The model has no DOM dependency.
+          </dd>
+          <dt>
+            app.js
+          </dt>
+          <dd>
+            Controls call model methods. render() reads the resulting state and updates the screen. requestAnimationFrame schedules playback, but elapsed simulated time drives the model.
+          </dd>
+          <dt>
+            styles.css
+          </dt>
+          <dd>
+            Orange/gray theme variables and responsive component rules. Light mode changes the variables while preserving the same structure.
+          </dd>
+          <dt>
+            tests/
+          </dt>
+          <dd>
+            Deterministic model tests run simulated steps to check cycles, edge behavior, timeouts and fault recovery.
+          </dd>
+        </dl>
+        <div class="check">
+          <b>
+            Trace a real click
+          </b>
+          <p>
+            Pulse cycle start → cell.pulseStart() → DI 01 goes high → Run or Step calls tick(100) → the model detects the rising edge → transition("WAIT_PART") → render() displays the new state.
+          </p>
+        </div>
+        <p>
+          A command is a request. A separate feedback input is the confirmation. In engine.js, syncOutputs() decides commands, feedback() simulates sensors only when enabled, and tick() advances the sequence when its conditions are met.
+        </p>
+      </section>
+      <section id="step-1" class="guide-section">
+        <p class="eyebrow">
+          TYPE-ALONG / 01
+        </p>
+        <h2>
+          Put a bench on the page
+        </h2>
+        <p>
+          Create a real HTML page before adding any CSS.
+        </p>
+        <div class="check">
+          <b>
+            Visible check
+          </b>
+          <p>
+            Save index.html, open it in your browser, and confirm that the heading and two paragraphs appear. Change the heading and save: refresh to see the difference.
+          </p>
+        </div>
+        <details open>
+          <summary>
+            Understand the code
+          </summary>
+          <ul>
+            <li>
+              Create a NEW folder named my-io-bench. Inside it, create index.html. Do not edit the finished simulator files.
+            </li>
+            <li>
+              &lt;
+              !doctype html
+              &gt;
+              selects HTML standards mode. The html element wraps the document; lang describes the language.
+            </li>
+            <li>
+              The head contains metadata. charset supports normal punctuation; viewport makes the page use the device width.
+            </li>
+            <li>
+              The body contains visible content. main identifies its primary area. h1 is the page heading; p is a paragraph.
+            </li>
+            <li>
+              The NEXT CONTROL comment marks where the next lesson inserts controls. It is not displayed.
+            </li>
+          </ul>
+        </details>
+        <section class="edit-card">
+          <h3>
+            index.html
+          </h3>
+          <p>
+            Replace the whole file.
+          </p>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;My first I/O bench&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;p&gt;VIRTUAL TRAINING BENCH&lt;/p&gt;
+    &lt;h1&gt;A command is not a confirmation.&lt;/h1&gt;
+    &lt;p&gt;Start with something visible. Add one behavior at a time.&lt;/p&gt;
+    &lt;!-- NEXT CONTROL --&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code>
+          </pre>
+        </section>
+        <p>
+          <a href="checkpoints/01/index.html" target="_blank" rel="noopener">
+            Open the working checkpoint for step 1
+          </a>
+        </p>
+      </section>
+      <section id="step-2" class="guide-section">
+        <p class="eyebrow">
+          TYPE-ALONG / 02
+        </p>
+        <h2>
+          Style what is already visible
+        </h2>
+        <p>
+          Add a dark surface and orange accent to the heading page.
+        </p>
+        <div class="check">
+          <b>
+            Visible check
+          </b>
+          <p>
+            Add the stylesheet link and save. Create styles.css, then type ONE rule and save/refresh before typing the next. Watch the existing page change after every rule.
+          </p>
+        </div>
+        <details open>
+          <summary>
+            Understand the code
+          </summary>
+          <ul>
+            <li>
+              The link tells the browser to read styles.css from the same folder. Saving a linked stylesheet alone is not guaranteed to reload every IDE preview: refresh the browser if needed.
+            </li>
+            <li>
+              :root color-scheme tells native controls to use a dark appearance. It does not supply your background colors; the body rule does that.
+            </li>
+            <li>
+              body margin removes the browser edge space. background and color set page and text colors. font-family picks a readable system font.
+            </li>
+            <li>
+              main max-width limits line length; margin centers the panel; padding creates internal space; border-left creates the orange stripe; border-radius rounds it.
+            </li>
+            <li>
+              The h1 line-height controls spacing between wrapped heading lines. Resize the window to see it.
+            </li>
+          </ul>
+        </details>
+        <section class="edit-card">
+          <h3>
+            index.html
+          </h3>
+          <p>
+            Replace only the exact block shown below.
+          </p>
+          <details>
+            <summary>
+              Exact block to replace
+            </summary>
+            <pre>
+<code>  &lt;title&gt;My first I/O bench&lt;/title&gt;
+</code>
+            </pre>
+          </details>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>  &lt;title&gt;My first I/O bench&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;styles.css&quot;&gt;
+</code>
+          </pre>
+        </section>
+        <section class="edit-card">
+          <h3>
+            styles.css
+          </h3>
+          <p>
+            Replace the whole file.
+          </p>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>/* These elements already exist in your page. */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: #161a1e;
+  color: #f2f5f7;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+main {
+  max-width: 700px;
+  margin: 40px auto;
+  padding: 28px;
+  border-left: 5px solid #ff5800;
+  border-radius: 14px;
+  background: #282f36;
+}
+
+h1 {
+  line-height: 1.2;
+}
+</code>
+          </pre>
+        </section>
+        <p>
+          <a href="checkpoints/02/index.html" target="_blank" rel="noopener">
+            Open the working checkpoint for step 2
+          </a>
+        </p>
+      </section>
+      <section id="step-3" class="guide-section">
+        <p class="eyebrow">
+          TYPE-ALONG / 03
+        </p>
+        <h2>
+          Make an output switch work
+        </h2>
+        <p>
+          Add a real button and wire it to an independent command state.
+        </p>
+        <div class="check">
+          <b>
+            Visible check
+          </b>
+          <p>
+            Save the HTML first and inspect the new button. Then save app.js and click the button twice. Its text changes ON/OFF; the feedback remains OFF. Finally append the button CSS and inspect the same working control.
+          </p>
+        </div>
+        <details open>
+          <summary>
+            Understand the code
+          </summary>
+          <ul>
+            <li>
+              id is a unique address in the HTML. document.getElementById returns that element. const keeps the element reference; let outputOn holds changeable state.
+            </li>
+            <li>
+              addEventListener registers a function to run for each click. ! reverses the boolean. The ternary expression chooses an ON or OFF string.
+            </li>
+            <li>
+              aria-pressed exposes the toggle state to assistive technology. textContent writes plain text rather than interpreting HTML.
+            </li>
+            <li>
+              Notice that this code never changes feedback. That separation is the lesson: commanding an output does not prove actuator movement.
+            </li>
+            <li>
+              The script uses defer so the HTML exists before the code reads the button. The CSS targets a button already visible and functioning.
+            </li>
+          </ul>
+        </details>
+        <section class="edit-card">
+          <h3>
+            index.html
+          </h3>
+          <p>
+            Replace only the exact block shown below.
+          </p>
+          <details>
+            <summary>
+              Exact block to replace
+            </summary>
+            <pre>
+<code>    &lt;!-- NEXT CONTROL --&gt;</code>
+            </pre>
+          </details>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>    &lt;button id=&quot;command&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot;&gt;DO 01: OFF&lt;/button&gt;
+    &lt;p id=&quot;feedback&quot;&gt;DI 03 closed feedback: OFF&lt;/p&gt;
+    &lt;p id=&quot;explanation&quot;&gt;No clamp command has been sent.&lt;/p&gt;
+    &lt;!-- NEXT CONTROL --&gt;</code>
+          </pre>
+        </section>
+        <section class="edit-card">
+          <h3>
+            index.html
+          </h3>
+          <p>
+            Replace only the exact block shown below.
+          </p>
+          <details>
+            <summary>
+              Exact block to replace
+            </summary>
+            <pre>
+<code>  &lt;link rel=&quot;stylesheet&quot; href=&quot;styles.css&quot;&gt;
+</code>
+            </pre>
+          </details>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>  &lt;link rel=&quot;stylesheet&quot; href=&quot;styles.css&quot;&gt;
+  &lt;script src=&quot;app.js&quot; defer&gt;&lt;/script&gt;
+</code>
+          </pre>
+        </section>
+        <section class="edit-card">
+          <h3>
+            app.js
+          </h3>
+          <p>
+            Replace the whole file.
+          </p>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>const command = document.getElementById(&quot;command&quot;);
+const explanation = document.getElementById(&quot;explanation&quot;);
+let outputOn = false;
+
+command.addEventListener(&quot;click&quot;, () =&gt; {
+  outputOn = !outputOn;
+  command.textContent = outputOn ? &quot;DO 01: ON&quot; : &quot;DO 01: OFF&quot;;
+  command.setAttribute(&quot;aria-pressed&quot;, String(outputOn));
+  explanation.textContent = outputOn
+    ? &quot;Command ON. The feedback is still OFF: a request is not confirmation.&quot;
+    : &quot;Command OFF. No closure is requested.&quot;;
+});
+</code>
+          </pre>
+        </section>
+        <section class="edit-card">
+          <h3>
+            styles.css
+          </h3>
+          <p>
+            Append this after the last line.
+          </p>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>button {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #ff5800;
+  color: #171b20;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+</code>
+          </pre>
+        </section>
+        <p>
+          <a href="checkpoints/03/index.html" target="_blank" rel="noopener">
+            Open the working checkpoint for step 3
+          </a>
+        </p>
+      </section>
+      <section id="step-4" class="guide-section">
+        <p class="eyebrow">
+          TYPE-ALONG / 04
+        </p>
+        <h2>
+          Operate the sensor separately
+        </h2>
+        <p>
+          Supply feedback with a checkbox and explain each combination.
+        </p>
+        <div class="check">
+          <b>
+            Visible check
+          </b>
+          <p>
+            Save the HTML and see the checkbox. Save JavaScript. Try all four output/sensor combinations. Every combination should produce a different explanation.
+          </p>
+        </div>
+        <details open>
+          <summary>
+            Understand the code
+          </summary>
+          <ul>
+            <li>
+              input type=
+              &quot;
+              checkbox
+              &quot;
+              supplies a boolean through checked. The label makes its visible name clickable.
+            </li>
+            <li>
+              render reads both values and updates the display. It is a function so both the button and the checkbox can reuse the same rendering logic.
+            </li>
+            <li>
+              &amp;
+              &amp;
+              means AND. Both values must be true for the first explanation. The nested choices cover the remaining combinations.
+            </li>
+            <li>
+              We replace the earlier listener instead of adding a second one. Two listeners that each invert outputOn would cancel each other and make the button look broken.
+            </li>
+          </ul>
+        </details>
+        <section class="edit-card">
+          <h3>
+            index.html
+          </h3>
+          <p>
+            Replace only the exact block shown below.
+          </p>
+          <details>
+            <summary>
+              Exact block to replace
+            </summary>
+            <pre>
+<code>    &lt;!-- NEXT CONTROL --&gt;</code>
+            </pre>
+          </details>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>    &lt;label&gt;&lt;input id=&quot;closed-sensor&quot; type=&quot;checkbox&quot;&gt; Simulate closed sensor&lt;/label&gt;
+    &lt;!-- NEXT CONTROL --&gt;</code>
+          </pre>
+        </section>
+        <section class="edit-card">
+          <h3>
+            app.js
+          </h3>
+          <p>
+            Replace only the exact block shown below.
+          </p>
+          <details>
+            <summary>
+              Exact block to replace
+            </summary>
+            <pre>
+<code>command.addEventListener(&quot;click&quot;, () =&gt; {
+  outputOn = !outputOn;
+  command.textContent = outputOn ? &quot;DO 01: ON&quot; : &quot;DO 01: OFF&quot;;
+  command.setAttribute(&quot;aria-pressed&quot;, String(outputOn));
+  explanation.textContent = outputOn
+    ? &quot;Command ON. The feedback is still OFF: a request is not confirmation.&quot;
+    : &quot;Command OFF. No closure is requested.&quot;;
+});
+</code>
+            </pre>
+          </details>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>const closedSensor = document.getElementById(&quot;closed-sensor&quot;);
+const feedback = document.getElementById(&quot;feedback&quot;);
+
+function render() {
+  const confirmed = closedSensor.checked;
+  command.textContent = outputOn ? &quot;DO 01: ON&quot; : &quot;DO 01: OFF&quot;;
+  command.setAttribute(&quot;aria-pressed&quot;, String(outputOn));
+  feedback.textContent = confirmed ? &quot;DI 03 closed feedback: ON&quot; : &quot;DI 03 closed feedback: OFF&quot;;
+  explanation.textContent = outputOn &amp;&amp; confirmed
+    ? &quot;Command and closed feedback are both ON.&quot;
+    : outputOn
+      ? &quot;Command ON, feedback OFF. Waiting for confirmation.&quot;
+      : confirmed
+        ? &quot;Command OFF, but closed feedback is ON. Investigate the mismatch.&quot;
+        : &quot;Command and feedback are both OFF.&quot;;
+}
+
+command.addEventListener(&quot;click&quot;, () =&gt; {
+  outputOn = !outputOn;
+  render();
+});
+
+closedSensor.addEventListener(&quot;change&quot;, render);
+render();
+</code>
+          </pre>
+        </section>
+        <p>
+          <a href="checkpoints/04/index.html" target="_blank" rel="noopener">
+            Open the working checkpoint for step 4
+          </a>
+        </p>
+      </section>
+      <section id="step-5" class="guide-section">
+        <p class="eyebrow">
+          TYPE-ALONG / 05
+        </p>
+        <h2>
+          Add one-step waiting logic
+        </h2>
+        <p>
+          Introduce an explicit scan step so input changes and logic evaluation are distinguishable.
+        </p>
+        <div class="check">
+          <b>
+            Visible check
+          </b>
+          <p>
+            Save the new HTML buttons first. Add the JavaScript, then send a cycle request with the sensor OFF. Step once: it waits. Turn the sensor ON and Step again: it completes.
+          </p>
+        </div>
+        <details open>
+          <summary>
+            Understand the code
+          </summary>
+          <ul>
+            <li>
+              This small bench evaluates cycle completion only when Step logic is clicked. Merely changing the sensor does not complete the cycle.
+            </li>
+            <li>
+              cycleActive is a latched request. The Start button sets it true; a successful step sets it false.
+            </li>
+            <li>
+              The output is requested when starting, but completion depends on the separate sensor. render keeps the original command/feedback explanation synchronized.
+            </li>
+            <li>
+              This is a conceptual model, not a real PLC scan. The full simulator uses a deterministic 100 ms step and additional sequence states.
+            </li>
+          </ul>
+        </details>
+        <section class="edit-card">
+          <h3>
+            index.html
+          </h3>
+          <p>
+            Replace only the exact block shown below.
+          </p>
+          <details>
+            <summary>
+              Exact block to replace
+            </summary>
+            <pre>
+<code>    &lt;!-- NEXT CONTROL --&gt;</code>
+            </pre>
+          </details>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>    &lt;p&gt;
+      &lt;button id=&quot;start&quot; type=&quot;button&quot;&gt;Request cycle&lt;/button&gt;
+      &lt;button id=&quot;step&quot; type=&quot;button&quot;&gt;Step logic&lt;/button&gt;
+    &lt;/p&gt;
+    &lt;p id=&quot;cycle-status&quot; role=&quot;status&quot;&gt;Cycle: Idle&lt;/p&gt;
+    &lt;!-- NEXT CONTROL --&gt;</code>
+          </pre>
+        </section>
+        <section class="edit-card">
+          <h3>
+            app.js
+          </h3>
+          <p>
+            Append this after the last line.
+          </p>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>let cycleActive = false;
+const cycleStatus = document.getElementById(&quot;cycle-status&quot;);
+
+document.getElementById(&quot;start&quot;).addEventListener(&quot;click&quot;, () =&gt; {
+  cycleActive = true;
+  outputOn = true;
+  cycleStatus.textContent = &quot;Cycle: Requested. Click Step logic.&quot;;
+  render();
+});
+
+document.getElementById(&quot;step&quot;).addEventListener(&quot;click&quot;, () =&gt; {
+  if (!cycleActive) {
+    cycleStatus.textContent = &quot;Cycle: Idle. Request a cycle first.&quot;;
+    return;
+  }
+  if (closedSensor.checked) {
+    cycleActive = false;
+    outputOn = false;
+    cycleStatus.textContent = &quot;Cycle: Complete. Closed feedback was confirmed.&quot;;
+  } else {
+    cycleStatus.textContent = &quot;Cycle: Waiting for DI 03 closed feedback.&quot;;
+  }
+  render();
+});
+</code>
+          </pre>
+        </section>
+        <p>
+          <a href="checkpoints/05/index.html" target="_blank" rel="noopener">
+            Open the working checkpoint for step 5
+          </a>
+        </p>
+      </section>
+      <section id="step-6" class="guide-section">
+        <p class="eyebrow">
+          TYPE-ALONG / 06
+        </p>
+        <h2>
+          Make a missing signal explain itself
+        </h2>
+        <p>
+          Replace endless waiting with a visible watchdog fault.
+        </p>
+        <div class="check">
+          <b>
+            Visible check
+          </b>
+          <p>
+            Leave the sensor OFF, request a cycle, then click Step logic three times. The third step must show FAULT and turn DO 01 OFF. Request another cycle, set the sensor ON and Step: it completes instead.
+          </p>
+        </div>
+        <details open>
+          <summary>
+            Understand the code
+          </summary>
+          <ul>
+            <li>
+              waitSteps counts evaluated waiting steps, not seconds. Do not confuse a count of button clicks with a real timer.
+            </li>
+            <li>
+              Only the existing step listener is replaced. The second Start listener resets a different variable; it does not invert outputOn.
+            </li>
+            <li>
+              Feedback is checked first. The watchdog counts only a step without feedback. On timeout, we clear both the active request and the command.
+            </li>
+            <li>
+              Look at the full simulator next: engine.js models timeouts using elapsed simulated milliseconds, records a fault code, requires acknowledgment and keeps the failed state for diagnosis.
+            </li>
+            <li>
+              You now have a working miniature bench built from visible changes. The full app adds clock playback, more sensors, an SVG scene, trace export, fault scenarios and exercise checks.
+            </li>
+          </ul>
+        </details>
+        <section class="edit-card">
+          <h3>
+            app.js
+          </h3>
+          <p>
+            Replace only the exact block shown below.
+          </p>
+          <details>
+            <summary>
+              Exact block to replace
+            </summary>
+            <pre>
+<code>document.getElementById(&quot;step&quot;).addEventListener(&quot;click&quot;, () =&gt; {
+  if (!cycleActive) {
+    cycleStatus.textContent = &quot;Cycle: Idle. Request a cycle first.&quot;;
+    return;
+  }
+  if (closedSensor.checked) {
+    cycleActive = false;
+    outputOn = false;
+    cycleStatus.textContent = &quot;Cycle: Complete. Closed feedback was confirmed.&quot;;
+  } else {
+    cycleStatus.textContent = &quot;Cycle: Waiting for DI 03 closed feedback.&quot;;
+  }
+  render();
+});</code>
+            </pre>
+          </details>
+          <p>
+            Type or copy:
+          </p>
+          <pre>
+<code>let waitSteps = 0;
+
+// Reset the watchdog when the existing Start button is used.
+document.getElementById(&quot;start&quot;).addEventListener(&quot;click&quot;, () =&gt; {
+  waitSteps = 0;
+});
+
+document.getElementById(&quot;step&quot;).addEventListener(&quot;click&quot;, () =&gt; {
+  if (!cycleActive) {
+    cycleStatus.textContent = &quot;Cycle: Idle. Request a cycle first.&quot;;
+    return;
+  }
+  if (closedSensor.checked) {
+    cycleActive = false;
+    outputOn = false;
+    cycleStatus.textContent = &quot;Cycle: Complete. Closed feedback was confirmed.&quot;;
+  } else {
+    waitSteps += 1;
+    cycleStatus.textContent = `Cycle: Waiting for feedback (${waitSteps}/3 steps).`;
+    if (waitSteps &gt;= 3) {
+      cycleActive = false;
+      outputOn = false;
+      cycleStatus.textContent = &quot;Cycle: FAULT. No confirmation after 3 steps. Command cleared.&quot;;
+    }
+  }
+  render();
+});</code>
+          </pre>
+        </section>
+        <p>
+          <a href="checkpoints/06/index.html" target="_blank" rel="noopener">
+            Open the working checkpoint for step 6
+          </a>
+        </p>
+      </section>
+      <section class="guide-section">
+        <h2>
+          Continue in the full source
+        </h2>
+        <p>
+          Open engine.js in your IDE. Start at INPUTS, OUTPUTS and STEPS. Then read the Cell methods in this order: reset, setInput, transition, syncOutputs, feedback, tick. Follow a CLAMP state through all four of its command, delay, confirmation and timeout paths.
+        </p>
+        <p>
+          In app.js, compare buildSignals(), renderSignals(), advance() and frame(). Then inspect one exercise definition: its steps describe actions, its check reads model evidence, and its pass/fail strings explain the result.
+        </p>
+        <p>
+          Do not add a CSS rule until its target is visible. Do not add a second state-changing event listener when the task calls for replacing the existing one.
+        </p>
+        <p>
+          <a href="../index.html">
+            Return to Virtual I/O Lab
+          </a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

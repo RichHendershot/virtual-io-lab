@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My first I/O bench</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <p>VIRTUAL TRAINING BENCH</p>
+    <h1>A command is not a confirmation.</h1>
+    <p>Start with something visible. Add one behavior at a time.</p>
+    <button id="command" type="button" aria-pressed="false">DO 01: OFF</button>
+    <p id="feedback">DI 03 closed feedback: OFF</p>
+    <p id="explanation">No clamp command has been sent.</p>
+    <label><input id="closed-sensor" type="checkbox"> Simulate closed sensor</label>
+    <p>
+      <button id="start" type="button">Request cycle</button>
+      <button id="step" type="button">Step logic</button>
+    </p>
+    <p id="cycle-status" role="status">Cycle: Idle</p>
+    <!-- NEXT CONTROL -->
+  </main>
+</body>
+</html>
