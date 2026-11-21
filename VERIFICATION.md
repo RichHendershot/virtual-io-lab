@@ -32,3 +32,9 @@ Only fictional simulation state was used. No field data, credentials or runtime 
 ## Hosted verification
 
 The simulator was deployed to https://virtual-io-lab.vercel.app/ on November 20, 2026. The production deployment reached READY. Browser checks loaded the live app, completed a simulated cycle, and opened the hosted code guide. These hosted checks do not extend the original phone-width, Windows or real-device verification coverage.
+
+## GitHub source connection
+
+The private repository RichHendershot/virtual-io-lab was created with the complete simulator, code guide, checkpoints, model tests and README. Its main branch is connected to the existing virtual-io-lab Vercel project. The Vercel GitHub installation is limited to this repository. Changes to the application code were not required for the connection.
+
+This documentation commit also exercises the Git push deployment trigger. Deployment status remains available in the Vercel dashboard and GitHub commit checks.
