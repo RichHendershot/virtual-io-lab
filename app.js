@@ -39,7 +39,7 @@ function timeLabel(ms) {
 }
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
-  $("theme").textContent = theme === "light" ? "☾" : "☀";
+  AppAppearance.syncButton($("theme"), theme !== "light");
   $("theme").setAttribute("aria-label", theme === "light" ? "Switch to dark theme" : "Switch to light theme");
 }
 applyTheme(readPreference(":theme", "dark"));
