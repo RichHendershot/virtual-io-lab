@@ -150,3 +150,6 @@ See VERIFICATION.md for completed checks and verification limits. All 14 model t
 | Terminal says permission denied for the folder | Use `cd` before the folder path; a folder by itself is not an executable command. |
 
 This project is an independent personal learning tool. It is not affiliated with or endorsed by KUKA and does not include KUKA manuals or vendor runtime software.
+
+
+Theme update: the sun/moon thumb slides right with a 360° clockwise rotation for dark mode, then reverses by 360° while sliding left for light mode. The transition lasts 600 ms. Reduced-motion preferences disable it; the orange circuit-light background remains unchanged.

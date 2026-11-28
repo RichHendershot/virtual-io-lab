@@ -38,3 +38,6 @@ The simulator was deployed to https://virtual-io-lab.vercel.app/ on November 20,
 The private repository RichHendershot/virtual-io-lab was created with the complete simulator, code guide, checkpoints, model tests and README. Its main branch is connected to the existing virtual-io-lab Vercel project. The Vercel GitHub installation is limited to this repository. Changes to the application code were not required for the connection.
 
 This documentation commit also exercises the Git push deployment trigger. Deployment status remains available in the Vercel dashboard and GitHub commit checks.
+
+
+Theme consistency update (November 28, 2026): only the presentation stylesheet changed. Full 360° rotation and 600 ms slide now match Explorer/Compare. Existing reduced-motion rules and orange background lights are preserved. Virtual I/O model regressions: 14 passed.

@@ -45,7 +45,7 @@ button.motion-theme-toggle:focus-visible {
   border-radius: 50%;
   background: linear-gradient(145deg, #ffffff, #f5f6f7);
   box-shadow: 0 2px 6px #18212c30, inset 0 1px 0 #ffffff;
-  transform: translateX(0);
+  transform: translateX(0) rotate(0deg);
 }
 .theme-thumb svg {
   position: absolute;
@@ -69,7 +69,7 @@ html[data-theme="dark"] button.motion-theme-toggle {
   box-shadow: inset 3px 3px 7px #0b101b8c, inset -2px -2px 5px #69758330;
 }
 html[data-theme="dark"] .theme-thumb {
-  transform: translateX(32px);
+  transform: translateX(32px) rotate(360deg);
   background: linear-gradient(145deg, #30363c, #181c20);
   box-shadow: 0 2px 6px #05091070, inset 0 1px 0 #89939d25;
   color: #f5f7fa;
@@ -78,7 +78,7 @@ html[data-theme="dark"] .theme-sun { opacity: 0; }
 html[data-theme="dark"] .theme-moon { opacity: 1; }
 html[data-theme="dark"] .theme-stars { left: 13px; right: auto; color: #ff975f; }
 .motion-theme-toggle[data-motion-ready="true"] .theme-thumb {
-  transition: transform 320ms cubic-bezier(.25,.75,.25,1), background-color 220ms ease;
+  transition: transform 600ms cubic-bezier(.4,0,.2,1), background-color 220ms ease;
 }
 .motion-theme-toggle[data-motion-ready="true"] .theme-thumb svg {
   transition: opacity 160ms ease;
