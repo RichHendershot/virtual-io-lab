@@ -1,8 +1,11 @@
 /* UI adapter: reads controls, advances the model, and renders its state. */
 "use strict";
-const { Cell, INPUTS, OUTPUTS, STEPS, FAULTS } = window.IOLab;
+const { Cell, INPUTS, OUTPUTS, STEPS, FAULTS,normalizeScenario } = window.IOLab;
 const $ = id => document.getElementById(id);
 const cell = new Cell();
+const {TraceRecorder,SIGNALS,validateLibrary,mergeScenarios}=window.IOLabTools;
+const timing=new TraceRecorder();let timingCursor=null,activeScenario=null,customScenarios=[],deletedScenario=null;
+let timingSelection=new Set(['output:clamp','input:clamped','output:grip','input:gripped','output:conveyor','input:exit']);
 let running = false;
 let accumulator = 0;
 let lastFrame = performance.now();
@@ -50,15 +53,15 @@ $("theme").addEventListener("click", () => {
 });
 
 function switchView(view) {
-  for (const name of ["cell", "learn", "map"]) {
+  for (const name of ["cell", "learn", "map", "timing"]) {
     $(name + "-view").hidden = view !== name;
     $("tab-" + name).classList.toggle("selected", view === name);
     if (view === name) $("tab-" + name).setAttribute("aria-current", "page");
     else $("tab-" + name).removeAttribute("aria-current");
   }
-  if (view !== "cell" && running) { running = false; notify("Simulation paused while you explore another view."); render(); }
+  if (view !== "cell" && view !== "timing" && running) { running = false; notify("Simulation paused while you explore another view."); render(); }if(view==='timing')renderTiming();
 }
-for (const view of ["cell", "learn", "map"]) $("tab-" + view).addEventListener("click", () => switchView(view));
+for (const view of ["cell", "learn", "map", "timing"]) $("tab-" + view).addEventListener("click", () => switchView(view));
 
 function buildSignals() {
   $("command-monitor").innerHTML = OUTPUTS.map(signal => `
@@ -182,9 +185,9 @@ function render() {
   $("step-time").textContent = `${displayedAge} ms${step.timeout ? " / " + step.timeout + " ms" : ""}`;
   $("timer-fill").style.width = step.timeout ? `${Math.min(100, displayedAge / step.timeout * 100)}%` : "0%";
   $("sequence").innerHTML = cell.mode === "manual" ? "" : STEPS.map(s => `<li class="${s.id === cell.state ? "active" : cell.history.includes(s.id) ? "done" : ""}" ${s.id === cell.state ? 'aria-current="step"' : ""}>${s.title}</li>`).join("");
-  $("profile-note").textContent = FAULTS[cell.profile].description;
+  $("profile-note").textContent = cell.scenario?cell.scenario.name+' · '+cell.scenario.description:FAULTS[cell.profile].description;
   $("output-note").textContent = cell.mode === "manual" ? "Click command outputs DO 01–05 to operate the bench. Status outputs remain read-only." : "The sequence drives these commands. Compare each command with its separate feedback input.";
-  renderSignals(); renderScene(); renderTrace();
+  renderSignals(); renderScene(); renderTrace();timing.capture(cell);renderTiming();
 }
 function advance() {
   cell.tick(100);
@@ -207,12 +210,12 @@ $("ack").addEventListener("click", () => {
 });
 function resetCell() {
   running = false; accumulator = 0; manualUnconfirmedSeen = false;
-  cell.reset({ fault: $("fault-profile").value, auto: $("auto-sensors").checked, mode: $("mode").value });
+  cell.reset(activeScenario?{scenario:{...activeScenario,auto:$("auto-sensors").checked,mode:$("mode").value}}:{ fault: $("fault-profile").value, auto: $("auto-sensors").checked, mode: $("mode").value });timing.reset();timingCursor=null;
   traceVersion = ""; render();
 }
 $("reset").addEventListener("click", () => { resetCell(); notify("Virtual cell reset. Exercise completion marks are preserved."); });
-$("fault-profile").addEventListener("change", () => { resetCell(); notify("Scenario loaded. Run and pulse cycle start to investigate."); });
-$("mode").addEventListener("change", () => { resetCell(); notify(cell.mode === "manual" ? "Manual bench ready. Click DO 01–05, then Run or Step to observe feedback." : "Automatic sequence ready."); });
+$("fault-profile").addEventListener("change", () => { activeScenario=null;resetCell(); notify("Scenario loaded. Run and pulse cycle start to investigate."); });
+$("mode").addEventListener("change", () => { activeScenario=null;resetCell(); notify(cell.mode === "manual" ? "Manual bench ready. Click DO 01–05, then Run or Step to observe feedback." : "Automatic sequence ready."); });
 $("auto-sensors").addEventListener("change", () => { cell.setAuto($("auto-sensors").checked); render(); });
 $("event-filter").addEventListener("change", renderTrace);
 function frame(now) {
@@ -284,7 +287,7 @@ $("exercises").addEventListener("click", event => {
   const check = event.target.closest("button[data-check]");
   if (load) {
     const ex = exercises.find(item => item.id === load.dataset.load);
-    activeExercise = ex.id;
+    activeExercise = ex.id;activeScenario=null;
     $("mode").value = ex.mode;
     $("fault-profile").value = ex.profile;
     $("auto-sensors").checked = ex.auto;
@@ -349,6 +352,32 @@ $("export-events").addEventListener("click", () => {
 });
 $("help").addEventListener("click", () => $("welcome").showModal());
 $("welcome").addEventListener("close", () => savePreference(":welcome", true));
-buildSignals(); renderExercises(); renderReference(); render();
+initializeLabTools();buildSignals(); renderExercises(); renderReference(); render();
 requestAnimationFrame(frame);
 if (!readPreference(":welcome", false)) $("welcome").showModal();
+
+function initializeLabTools(){
+ $("timing-signals").innerHTML=SIGNALS.map(s=>'<label><input type="checkbox" data-timing="'+s.direction+':'+s.key+'" '+(timingSelection.has(s.direction+':'+s.key)?'checked':'')+'> '+s.address+' '+escapeHTML(s.name)+'</label>').join('');
+ $("timing-signals").onchange=event=>{const id=event.target.dataset.timing;if(!id)return;if(event.target.checked)timingSelection.add(id);else timingSelection.delete(id);renderTiming();};
+ for(const [id,source]of [['timing-run','run'],['timing-step','step'],['timing-start','start-cycle']])$(id).onclick=()=>$(source).click();
+ $("timing-window").onchange=()=>renderTiming();$("timing-cursor").oninput=event=>{timingCursor=Number(event.target.value);renderTiming();};$("timing-follow").onclick=()=>{timingCursor=null;renderTiming();};
+ $("scenario-inputs").innerHTML=INPUTS.filter(s=>s.key!=='start').map(s=>'<label class="scenario-check"><input type="checkbox" data-scenario-input="'+s.key+'" '+(cell.inputs[s.key]?'checked':'')+'> '+s.address+' '+escapeHTML(s.name)+'</label>').join('');
+ try{customScenarios=validateLibrary({app:'Virtual I/O scenarios',version:1,scenarios:readPreference(':scenarios',[])});}catch{customScenarios=[];$("scenario-status").textContent='Saved scenarios were invalid; import a valid library to recover them.';}renderScenarioList();
+ $("scenario-form").onsubmit=event=>{event.preventDefault();try{if(customScenarios.length>=50)throw Error('The library already contains 50 scenarios. Export and remove unused ones first.');const scenario=readScenarioForm();customScenarios=[...customScenarios,scenario];if(!savePreference(':scenarios',customScenarios))throw Error('Stored for this visit only. Export the library to keep this scenario.');renderScenarioList(scenario.id);$("scenario-status").textContent='Scenario saved locally. Select Load selected to apply it.';}catch(e){$("scenario-status").textContent=e.message;renderScenarioList();}};
+ $("capture-scenario").onclick=()=>{fillScenarioForm({name:'',description:'',profile:cell.profile,mode:cell.mode,auto:cell.auto,delays:cell.delays,blocked:cell.blockedFeedback,inputs:cell.inputs});$("scenario-status").textContent='Current settings copied into the form. This does not capture outputs, sequence position or elapsed time.';};
+ $("saved-scenario").onchange=()=>{const found=customScenarios.find(s=>s.id===$("saved-scenario").value);if(found)fillScenarioForm(found);};
+ $("load-scenario").onclick=()=>{const scenario=customScenarios.find(s=>s.id===$("saved-scenario").value);if(!scenario){notify('Choose a saved scenario first.');return;}activeScenario=normalizeScenario(scenario);activeExercise=null;$("fault-profile").value=scenario.profile;$("mode").value=scenario.mode;$("auto-sensors").checked=scenario.auto;resetCell();switchView('cell');notify('Loaded custom scenario: '+scenario.name);};
+ $("delete-scenario").onclick=()=>{const found=customScenarios.find(s=>s.id===$("saved-scenario").value);if(!found)return;deletedScenario=found;customScenarios=customScenarios.filter(s=>s.id!==found.id);savePreference(':scenarios',customScenarios);$("undo-scenario").hidden=false;renderScenarioList();$("scenario-status").textContent='Saved scenario removed. Undo is available until reload or another deletion; the current cell is unchanged.';};
+ $("undo-scenario").onclick=()=>{if(!deletedScenario)return;if(customScenarios.length>=50){notify('Library is full. Export or remove a scenario before undoing.');return;}customScenarios.push(deletedScenario);savePreference(':scenarios',customScenarios);renderScenarioList(deletedScenario.id);deletedScenario=null;$("undo-scenario").hidden=true;};
+ $("export-scenarios").onclick=()=>downloadLab('virtual-io-scenarios.json',JSON.stringify({app:'Virtual I/O scenarios',version:1,exportedAt:new Date().toISOString(),scenarios:customScenarios},null,2),'application/json');
+ $("import-scenarios").onchange=async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>1048576)throw Error('Scenario file exceeds 1 MB.');const result=mergeScenarios(customScenarios,validateLibrary(JSON.parse(await file.text())));customScenarios=result.scenarios;const stored=savePreference(':scenarios',customScenarios);renderScenarioList();$("scenario-status").textContent=result.added+' imported · '+result.skipped+' duplicate IDs kept unchanged.'+(stored?'':' Export to preserve them; browser storage is unavailable.');}catch(e){$("scenario-status").textContent=e.message;}event.target.value='';};
+ $("export-timing").onclick=()=>{const rows=[['simulated_ms','sequence_state',...SIGNALS.map(s=>s.address+' '+s.name)],...timing.samples.map(s=>[s.time,s.state,...s.bits])];downloadLab('virtual-io-timing.csv','\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');notify('Timing snapshots exported. All signal lanes are included.');};
+}
+function renderScenarioList(selected=''){$("saved-scenario").innerHTML='<option value="">Choose a saved scenario ('+customScenarios.length+'/50)</option>'+customScenarios.map(s=>'<option value="'+escapeHTML(s.id)+'">'+escapeHTML(s.name)+'</option>').join('');$("saved-scenario").value=selected;}
+function fillScenarioForm(s){$("scenario-name").value=s.name||'';$("scenario-description").value=s.description||'';$("scenario-profile").value=s.profile||'none';$("scenario-mode").value=s.mode||'sequence';$("scenario-auto").checked=s.auto!==false;for(const k of ['clamp','grip','exit']){$('delay-'+k).value=s.delays[k];$('block-'+k).checked=!!s.blocked[k];}document.querySelectorAll('[data-scenario-input]').forEach(input=>input.checked=!!s.inputs[input.dataset.scenarioInput]);}
+function readScenarioForm(){const inputs={};document.querySelectorAll('[data-scenario-input]').forEach(input=>inputs[input.dataset.scenarioInput]=input.checked);return normalizeScenario({id:window.crypto?.randomUUID?.()||'scenario-'+Date.now()+'-'+Math.random().toString(36).slice(2),name:$("scenario-name").value,description:$("scenario-description").value,profile:$("scenario-profile").value,mode:$("scenario-mode").value,auto:$("scenario-auto").checked,inputs,delays:Object.fromEntries(['clamp','grip','exit'].map(k=>[k,Number($('delay-'+k).value)])),blocked:Object.fromEntries(['clamp','grip','exit'].map(k=>[k,$('block-'+k).checked]))});}
+function downloadLab(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function renderTiming(){if(!$("timing-view")||$("timing-view").hidden)return;$("timing-run").textContent=running?'Pause simulation':'Run simulation';$("timing-step").disabled=running;$("timing-start").disabled=cell.mode!=='sequence'||cell.state!=='IDLE';const seconds=Number($("timing-window").value),range=timing.window(cell.time,seconds),lanes=SIGNALS.map((s,i)=>({...s,index:i})).filter(s=>timingSelection.has(s.direction+':'+s.key)),left=205,width=850,span=Math.max(1000,range.end-range.start),row=52,height=80+lanes.length*row,cursor=timingCursor===null?cell.time:Math.max(range.start,Math.min(range.end,timingCursor)),x=t=>left+(t-range.start)/span*width,inspect=timing.at(cursor);$("timing-cursor").min=String(range.start);$("timing-cursor").max=String(Math.max(range.start+100,range.end));$("timing-cursor").value=String(cursor);$("timing-summary").textContent=(range.start/1000).toFixed(1)+'–'+(range.end/1000).toFixed(1)+' simulated seconds · '+lanes.length+' lanes · '+timing.samples.length+' snapshots · '+(activeScenario?.name||FAULTS[cell.profile].name);
+ let svg='<svg viewBox="0 0 1080 '+height+'" role="img" aria-label="Digital signal timing diagram"><title>Commands and feedback by simulated time</title>';
+ for(let n=0;n<=5;n++){const t=range.start+span*n/5,xx=x(t);svg+='<line class="timing-grid" x1="'+xx+'" x2="'+xx+'" y1="35" y2="'+(height-20)+'"/><text class="timing-axis" x="'+xx+'" y="22" text-anchor="middle">'+(t/1000).toFixed(1)+' s</text>';}
+ lanes.forEach((s,i)=>{const y=50+i*row,high=y+5,low=y+29,samples=range.samples;let path='';if(samples.length){let previous=samples[0].bits[s.index];path='M '+x(samples[0].time)+' '+(previous?high:low);for(const sample of samples.slice(1)){path+=' H '+x(sample.time)+' V '+(sample.bits[s.index]?high:low);previous=sample.bits[s.index];}path+=' H '+x(range.end);}svg+='<text class="timing-label" x="8" y="'+(y+12)+'">'+s.address+' '+escapeHTML(s.name)+'</text><text class="timing-axis" x="185" y="'+(y+28)+'">'+(inspect?.bits[s.index]??0)+'</text><line class="timing-baseline" x1="'+left+'" x2="1055" y1="'+low+'" y2="'+low+'"/><path class="timing-wave '+s.direction+'" d="'+path+'"/>';});svg+='<line class="timing-inspect-line" x1="'+x(cursor)+'" x2="'+x(cursor)+'" y1="30" y2="'+(height-20)+'"/></svg>';$("timing-chart").innerHTML=lanes.length?svg:'<p>Select at least one signal lane.</p>';$("timing-inspection").textContent='At '+(cursor/1000).toFixed(1)+' s · '+(inspect?.state||'IDLE').replaceAll('_',' ')+' · '+(timingCursor===null?'Following latest':'Inspection held');}

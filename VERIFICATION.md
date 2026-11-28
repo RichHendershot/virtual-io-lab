@@ -41,3 +41,13 @@ This documentation commit also exercises the Git push deployment trigger. Deploy
 
 
 Theme consistency update (November 28, 2026): only the presentation stylesheet changed. Full 360° rotation and 600 ms slide now match Explorer/Compare. Existing reduced-motion rules and orange background lights are preserved. Virtual I/O model regressions: 14 passed.
+
+
+# Study backup / timing release verification
+
+- 8 KUKA backup/coverage tests and 7 Virtual I/O scenario/timing tests passed; all 14 existing model regressions also passed (29 checks total).
+- KUKA browser: six manuals / 2,425 pages still loaded. Created a fictional note, favorites, visited page, saved question and checked exam answer; downloaded a complete backup. Restored into a separate browser origin, verified KSS preference, undid to an empty prior state, restored again and resumed the checked question.
+- KSS 8.7 preference flagged Programming 2 as 8.5 in source results and reader. Manuals were not filtered by default.
+- I/O browser: healthy cycle produced a six-lane diagram and 67 snapshots over 6.5 simulated seconds. Downloaded CSV has all 18 signal columns plus time/state. Saved and loaded a fictional blocked-clamp scenario; the original TIMEOUT_CLAMP latched with commands cleared. Exported/imported the definition into a separate browser origin.
+- Loaded the healthy guided exercise after a custom fault and passed its result check. Both chart themes had readable labels. No app console errors observed.
+- Downloaded JSON/CSV files inspected on disk. Source PDFs and Commissioning Notebook were not edited.

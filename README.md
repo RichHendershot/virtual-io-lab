@@ -52,7 +52,7 @@ The model requests actions with outputs and advances on separate feedback inputs
 
 ## What is saved?
 
-Only appearance, onboarding completion and completed exercises are stored in browser localStorage. If browser storage is unavailable, the app still runs and progress lasts for the visit. Signal states, faults, cycle counts and traces start fresh on reload. Browser/device/origin changes do not synchronize progress. Direct file access can have browser-dependent storage behavior; the optional local server gives a consistent origin.
+Appearance, onboarding completion, completed exercises and saved custom scenario definitions are stored in browser localStorage. If browser storage is unavailable, the app still runs and progress lasts for the visit. Signal states, faults, cycle counts and traces start fresh on reload. Browser/device/origin changes do not synchronize progress. Direct file access can have browser-dependent storage behavior; the optional local server gives a consistent origin.
 
 ## Learning the code
 
@@ -153,3 +153,20 @@ This project is an independent personal learning tool. It is not affiliated with
 
 
 Theme update: the sun/moon thumb slides right with a 360° clockwise rotation for dark mode, then reverses by 360° while sliding left for light mode. The transition lasts 600 ms. Reduced-motion preferences disable it; the orange circuit-light background remains unchanged.
+
+
+## Timing diagram
+
+Open **Timing diagram** to compare command outputs (orange) with input/feedback signals (green). Select lanes, choose a 5/10/30/60-second window, or scrub **Inspect simulated time** to read the state and bit values at a point. **Follow latest** returns the cursor to live playback. The view has its own Run/Pause, Step and Start controls; unlike the reference/exercise tabs, opening it keeps an already-running simulation running. Hidden browser tabs still pause it.
+
+Snapshots record simulated time after each model step and UI signal change; several changes can share a timestamp. The trace keeps up to 60 seconds and 1,200 snapshots, not unlimited history or hardware measurements. Reset/scenario load clears it. **Export timing CSV** includes all 18 signal lanes and sequence state for every retained snapshot, regardless of visible lanes. Existing event CSV remains separate.
+
+## Save custom fault scenarios
+
+Under **My fault scenarios**, expand **Create a custom scenario**. Set a name, training notes, base fault profile, mode, automatic feedback, response delays, blocked confirmations and initial input states. Start always begins OFF. **Capture current setup** copies settings/input bits into the form; it does not save the current sequence state, outputs or elapsed time. **Save new scenario** creates a separate local record; select it and click **Load selected** to apply/reset it.
+
+Feedback delays accept 100–10,000 ms in 50 ms increments. Existing watchdogs remain 3 seconds for actuator confirmation and 4 seconds for part/handshake/exit waits, so long delays intentionally create timeouts. Blocked feedback can be combined. Open/closed contradictions and permissive-loss faults still latch normally. Loading a guided exercise clears custom scenario settings before starting its original model.
+
+Libraries hold up to 50 definitions. **Export scenario library** downloads JSON; **Import scenarios** validates a library up to 1 MB and merges new IDs while keeping existing IDs unchanged. Definitions persist locally; signal state, timing history and running simulations do not persist or sync. If storage fails, export the library to keep session-only work. **Delete selected** has Undo until reload or another deletion; deleting a saved definition does not reset the current cell.
+
+`lab-tools.js` adds bounded snapshots and scenario-library validation. The engine exports `normalizeScenario` and preserves the same defaults when no custom scenario is supplied. Checks: `node tests/test-engine.js` (14 existing regressions), and `node --test tests/test-tools.cjs` (7 new scenario/timing tests).

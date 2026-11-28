@@ -15,7 +15,7 @@
   <script src="engine.js" defer>
 
     </script>
-    <script src="app.js" defer>
+    <script src="lab-tools.js" defer></script><script src="app.js" defer>
 
     </script>
   </head>
@@ -77,7 +77,7 @@
             0/5
           </span>
         </button>
-        <button id="tab-map" type="button">
+        <button id="tab-timing" type="button">Timing diagram</button><button id="tab-map" type="button">
           Signal reference
         </button>
       </nav>
@@ -315,7 +315,7 @@
             </section>
           </div>
           <aside class="signal-column">
-            <section class="panel settings" aria-labelledby="setup-heading">
+            <section class="panel scenario-panel"><h2>My fault scenarios</h2><p class="panel-note">Save a fictional starting setup, feedback delays and blocked confirmations. Loading a scenario resets the cell and timing trace; exercise marks are retained.</p><label for="saved-scenario">Saved scenario</label><select id="saved-scenario"><option value="">Choose a saved scenario</option></select><div class="scenario-actions"><button id="load-scenario">Load selected</button><button id="delete-scenario">Delete selected</button><button id="undo-scenario" hidden>Undo delete</button></div><details id="scenario-builder"><summary>Create a custom scenario</summary><form id="scenario-form"><label>Name<input id="scenario-name" maxlength="100" required placeholder="Slow clamp confirmation"></label><label>Training notes<textarea id="scenario-description" maxlength="600" rows="2"></textarea></label><label>Base fault<select id="scenario-profile"><option value="none">Healthy starting profile</option><option value="clamp">Clamp never closes</option><option value="grip">Gripper never closes</option><option value="downstream">Downstream not ready</option><option value="exit">Exit sensor missing</option></select></label><label>Mode<select id="scenario-mode"><option value="sequence">Automatic sequence</option><option value="manual">Manual I/O bench</option></select></label><label class="scenario-check"><input id="scenario-auto" type="checkbox" checked> Automatic sensor feedback</label><fieldset><legend>Feedback response delays (ms)</legend><div class="scenario-delays"><label>Clamp<input id="delay-clamp" type="number" min="100" max="10000" step="50" value="400" required></label><label>Gripper<input id="delay-grip" type="number" min="100" max="10000" step="50" value="350" required></label><label>Exit sensor<input id="delay-exit" type="number" min="100" max="10000" step="50" value="900" required></label></div></fieldset><fieldset><legend>Block automatic confirmation</legend><label class="scenario-check"><input id="block-clamp" type="checkbox"> Clamp closed</label><label class="scenario-check"><input id="block-grip" type="checkbox"> Gripper closed</label><label class="scenario-check"><input id="block-exit" type="checkbox"> Part at exit</label></fieldset><fieldset><legend>Initial input states (start always begins OFF)</legend><div id="scenario-inputs" class="scenario-inputs"></div></fieldset><p class="panel-note">Watchdogs remain 3 seconds for actuators and 4 seconds for part/handshake/exit. Delays above those limits intentionally cause faults. Inconsistent open/closed sensors also fault.</p><div class="scenario-actions"><button type="button" id="capture-scenario">Capture current setup</button><button type="submit" class="primary">Save new scenario</button></div></form></details><div class="scenario-actions"><button id="export-scenarios">Export scenario library</button><label class="button" for="import-scenarios">Import scenarios</label><input id="import-scenarios" type="file" accept="application/json,.json"></div><p id="scenario-status" role="status"></p></section><section class="panel settings" aria-labelledby="setup-heading">
               <div class="panel-head">
                 <h2 id="setup-heading">
                   Lab setup
@@ -465,7 +465,7 @@
           </p>
         </section>
       </section>
-    </main>
+<section id="timing-view" hidden><div class="panel timing-panel"><div class="panel-head"><div><p class="eyebrow">COMMANDS &amp; FEEDBACK OVER SIMULATED TIME</p><h2>Signal timing diagram</h2></div><button id="export-timing">Export timing CSV</button></div><p>Orange lanes are output commands; green lanes are input conditions or feedback. Samples are captured after each 100 ms model step and input change. This is a training trace, not hardware measurement.</p><div class="timing-controls"><button id="timing-run">Run simulation</button><button id="timing-step">Step +100 ms</button><button id="timing-start">Pulse cycle start</button><label>Visible window<select id="timing-window"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label><button id="timing-follow">Follow latest</button></div><details><summary>Select signal lanes</summary><div id="timing-signals" class="timing-signals"></div></details><p id="timing-summary" role="status"></p><div id="timing-chart" class="timing-chart" tabindex="0" aria-label="Command and feedback timing diagram"></div><label class="timing-cursor">Inspect simulated time<input id="timing-cursor" type="range" min="0" max="1000" value="0" step="100"></label><p id="timing-inspection"></p><p class="panel-note">The rolling trace keeps up to 60 simulated seconds and 1,200 snapshots. Resetting or loading a scenario clears it. Export before resetting to keep a copy.</p></div></section></main>
     <footer>
       <span>
         VIRTUAL I/O LAB

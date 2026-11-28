@@ -43,17 +43,30 @@
     downstream: { name: "Downstream not ready", description: "DI 06 stays off. The sequence waits while holding the part." },
     exit: { name: "Exit sensor missing", description: "The conveyor runs, but DI 05 never confirms the part." }
   };
+  const DEFAULT_DELAYS={clamp:400,grip:350,exit:900};
+  function normalizeScenario(value){
+    if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid scenario.');
+    const name=String(value.name||'').trim();if(!name||name.length>100)throw new Error('Scenario name must contain 1–100 characters.');
+    const description=String(value.description||'');if(description.length>600)throw new Error('Scenario description exceeds 600 characters.');
+    if(!FAULTS[value.profile||'none'])throw new Error('Unknown base fault scenario.');if(value.mode!==undefined&&!['sequence','manual'].includes(value.mode))throw new Error('Invalid scenario mode.');if(value.auto!==undefined&&typeof value.auto!=='boolean')throw new Error('Automatic feedback must be true or false.');
+    const delays={...DEFAULT_DELAYS};for(const key of Object.keys(delays)){const n=value.delays?.[key]??delays[key];if(!Number.isInteger(n)||n<100||n>10000||n%50)throw new Error('Feedback delays must be 100–10,000 ms in 50 ms increments.');delays[key]=n;}
+    const blocked={clamp:false,grip:false,exit:false};for(const key of Object.keys(blocked)){if(value.blocked?.[key]!==undefined){if(typeof value.blocked[key]!=='boolean')throw new Error('Blocked feedback values must be booleans.');blocked[key]=value.blocked[key];}}
+    const inputs={};for(const signal of INPUTS.filter(s=>s.key!=='start'))if(value.inputs?.[signal.key]!==undefined){if(typeof value.inputs[signal.key]!=='boolean')throw new Error('Initial inputs must be booleans.');inputs[signal.key]=value.inputs[signal.key];}
+    return {id:String(value.id||'').slice(0,80),name,description,profile:value.profile||'none',mode:value.mode||'sequence',auto:value.auto??true,delays,blocked,inputs};
+  }
   class Cell {
     constructor(options = {}) { this.reset(options); }
-    reset({ fault = "none", auto = true, mode = "sequence" } = {}) {
+    reset({ fault = "none", auto = true, mode = "sequence",scenario=null } = {}) {
+      const custom=scenario?normalizeScenario(scenario):null;if(custom){fault=custom.profile;auto=custom.auto;mode=custom.mode;}this.scenario=custom;this.delays=custom?.delays||{...DEFAULT_DELAYS};this.blockedFeedback=custom?.blocked||{clamp:false,grip:false,exit:false};
       this.time = 0; this.age = 0; this.state = "IDLE"; this.completed = 0;
       this.fault = ""; this.faultCode = ""; this.failedState = ""; this.failedAge = 0;
       this.profile = FAULTS[fault] ? fault : "none"; this.auto = auto; this.mode = mode;
       this.inputs = { start: false, part: true, clamped: false, gripped: false, exit: false, downstream: fault !== "downstream", enabled: true, air: true, clampOpen: true, gripperOpen: true };
+      if(custom)Object.assign(this.inputs,custom.inputs);
       this.outputs = Object.fromEntries(OUTPUTS.map(s => [s.key, false]));
       this.lastStart = false; this.pulseUntil = 0; this.holds = {}; this.manual = {};
       this.events = []; this.history = []; this.edgeCount = 0; this.activeCycle = false;
-      this.log("SESSION", "Cell reset", `${FAULTS[this.profile].name} · ${this.auto ? "automatic feedback" : "manual feedback"}`);
+      this.log("SESSION", "Cell reset", `${this.scenario?.name||FAULTS[this.profile].name} · ${this.auto ? "automatic feedback" : "manual feedback"}`);
       this.syncOutputs(); return this;
     }
     log(type, signal, detail) {
@@ -131,16 +144,16 @@
     feedback(dt) {
       for (const key of ["clamp", "grip", "conveyor"]) this.holds[key] = (this.holds[key] || 0) + dt;
       if (!this.auto || this.state === "FAULT") return;
-      if (this.holds.clamp >= 400) {
-        const closed = this.outputs.clamp && this.profile !== "clamp";
+      if (this.holds.clamp >= this.delays.clamp) {
+        const closed = this.outputs.clamp && this.profile !== "clamp" && !this.blockedFeedback.clamp;
         this.setInput("clamped", closed); this.setInput("clampOpen", !closed);
       }
-      if (this.holds.grip >= 350) {
-        const closed = this.outputs.grip && this.profile !== "grip";
+      if (this.holds.grip >= this.delays.grip) {
+        const closed = this.outputs.grip && this.profile !== "grip" && !this.blockedFeedback.grip;
         this.setInput("gripped", closed); this.setInput("gripperOpen", !closed);
         if (closed && this.activeCycle) this.setInput("part", false);
       }
-      if (this.outputs.conveyor && this.holds.conveyor >= 900 && this.profile !== "exit") this.setInput("exit", true);
+      if (this.outputs.conveyor && this.holds.conveyor >= this.delays.exit && this.profile !== "exit" && !this.blockedFeedback.exit) this.setInput("exit", true);
     }
     tick(dt = 100) {
       if (!Number.isFinite(dt) || dt <= 0 || dt > 100) throw new Error("Tick must be > 0 and ≤ 100 ms");
@@ -173,7 +186,7 @@
       this.syncOutputs(); return this;
     }
   }
-  const api = { Cell, INPUTS, OUTPUTS, STEPS, FAULTS };
+  const api = { Cell, INPUTS, OUTPUTS, STEPS, FAULTS,normalizeScenario,DEFAULT_DELAYS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.IOLab = api;
 })(typeof window !== "undefined" ? window : globalThis);
